@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Data Mining Classification GUI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+
+        <h1>Data Mining Classification GUI</h1>
+
+        <p>
+            J48 • ID3 • Random Forest • Naive Bayes • KNN
+        </p>
+
+    </header>
+
+
+    <!-- ================================================= -->
+    <!-- UPLOAD SECTION -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>1. Upload Dataset</h2>
+
+        <form action="/run"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <label>Choose CSV / ARFF Dataset</label>
+
+            <input
+                type="file"
+                name="dataset"
+                accept=".csv,.arff"
+                required
+            >
+
+
+            <label>Target / Class Attribute</label>
+
+            <input
+                type="text"
+                name="target"
+                placeholder="Example: class"
+                required
+            >
+
+
+            <label>Testing Percentage</label>
+
+            <select name="test_size">
+
+                <option value="20">20%</option>
+
+                <option value="25">25%</option>
+
+                <option value="30">30%</option>
+
+            </select>
+
+
+            <label>Select Algorithm</label>
+
+            <select
+                name="algorithm"
+                id="algorithm"
+                onchange="showAlgorithmOptions()"
+                required
+            >
+
+                <option value="J48">J48</option>
+
+                <option value="ID3">ID3</option>
+
+                <option value="Random Forest">
+                    Random Forest
+                </option>
+
+                <option value="Naive Bayes">
+                    Naive Bayes
+                </option>
+
+                <option value="KNN">
+                    KNN
+                </option>
+
+            </select>
+
+
+            <div id="treeOption"
+                 style="display:none;">
+
+                <label>
+                    Random Forest Tree Number
+                </label>
+
+                <input
+                    type="number"
+                    name="tree_number"
+                    value="0"
+                    min="0"
+                >
+
+                <small>
+                    Tree 1 = 0, Tree 2 = 1, etc.
+                </small>
+
+            </div>
+
+
+            <button type="submit">
+                RUN ALGORITHM
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- ERROR -->
+    <!-- ================================================= -->
+
+    {% if error %}
+
+    <section class="card error">
+
+        <h2>Error</h2>
+
+        <p>{{ error }}</p>
+
+    </section>
+
+    {% endif %}
+
+
+    <!-- ================================================= -->
+    <!-- RESULTS -->
+    <!-- ================================================= -->
+
+    {% if result %}
+
+    <section class="result-header">
+
+        <h2>
+            {{ algorithm }} Results
+        </h2>
+
+        <p>
+            Dataset: <strong>{{ dataset_name }}</strong>
+        </p>
+
+        <p>
+            Instances: <strong>{{ rows }}</strong>
+            |
+            Attributes: <strong>{{ columns }}</strong>
+            |
+            Class: <strong>{{ target }}</strong>
+        </p>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- TREE / MODEL VISUALIZATION -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            2. Model / Tree Visualization
+        </h2>
+
+        {% if algorithm == "Random Forest" %}
+
+        <p class="info">
+            Displaying Random Forest Tree
+            {{ selected_tree }}
+            of
+            {{ tree_count }}
+        </p>
+
+        {% elif algorithm in ["J48", "ID3"] %}
+
+        <p class="info">
+            Generated Decision Tree
+        </p>
+
+        {% elif algorithm == "Naive Bayes" %}
+
+        <p class="info">
+            Naive Bayes classification-flow visualization.
+            Naive Bayes is not inherently a decision-tree algorithm.
+        </p>
+
+        {% elif algorithm == "KNN" %}
+
+        <p class="info">
+            KNN neighbor/classification-flow visualization.
+            KNN is not inherently a decision-tree algorithm.
+        </p>
+
+        {% endif %}
+
+
+        <div class="visualization">
+
+            <img
+                src="{{ url_for(
+                    'static',
+                    filename='generated/' + tree_image
+                ) }}"
+                alt="Model Visualization"
+            >
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- SUMMARY -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>3. Summary</h2>
+
+        <div class="metric-grid">
+
+            <div class="metric">
+
+                <span>Accuracy</span>
+
+                <strong>
+                    {{ accuracy }}%
+                </strong>
+
+            </div>
+
+
+            <div class="metric">
+
+                <span>Kappa Statistic</span>
+
+                <strong>
+                    {{ kappa }}
+                </strong>
+
+            </div>
+
+
+            <div class="metric">
+
+                <span>MAE</span>
+
+                <strong>
+                    {{ mae }}
+                </strong>
+
+            </div>
+
+
+            <div class="metric">
+
+                <span>RMSE</span>
+
+                <strong>
+                    {{ rmse }}
+                </strong>
+
+            </div>
+
+
+            <div class="metric">
+
+                <span>Precision</span>
+
+                <strong>
+                    {{ precision }}
+                </strong>
+
+            </div>
+
+
+            <div class="metric">
+
+                <span>Recall</span>
+
+                <strong>
+                    {{ recall }}
+                </strong>
+
+            </div>
+
+
+            <div class="metric">
+
+                <span>F-Measure</span>
+
+                <strong>
+                    {{ f1 }}
+                </strong>
+
+            </div>
+
+
+            <div class="metric">
+
+                <span>MCC</span>
+
+                <strong>
+                    {{ mcc }}
+                </strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- DETAILED ACCURACY -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            4. Detailed Accuracy By Class
+        </h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                <tr>
+
+                    <th>Class</th>
+
+                    <th>TP Rate</th>
+
+                    <th>FP Rate</th>
+
+                    <th>Precision</th>
+
+                    <th>Recall</th>
+
+                    <th>F-Measure</th>
+
+                    <th>Support</th>
+
+                </tr>
+
+                </thead>
+
+                <tbody>
+
+                {% for row in class_metrics %}
+
+                <tr>
+
+                    <td>
+                        {{ row.class }}
+                    </td>
+
+                    <td>
+                        {{ "%.4f"|format(row.tp_rate) }}
+                    </td>
+
+                    <td>
+                        {{ "%.4f"|format(row.fp_rate) }}
+                    </td>
+
+                    <td>
+                        {{ "%.4f"|format(row.precision) }}
+                    </td>
+
+                    <td>
+                        {{ "%.4f"|format(row.recall) }}
+                    </td>
+
+                    <td>
+                        {{ "%.4f"|format(row.f1) }}
+                    </td>
+
+                    <td>
+                        {{ row.support }}
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- CONFUSION MATRIX -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            5. Confusion Matrix
+        </h2>
+
+        <div class="confusion-container">
+
+            <table class="matrix">
+
+                <thead>
+
+                <tr>
+
+                    <th>Actual \ Predicted</th>
+
+                    {% for label in labels %}
+
+                    <th>{{ label }}</th>
+
+                    {% endfor %}
+
+                </tr>
+
+                </thead>
+
+                <tbody>
+
+                {% for row in confusion_matrix %}
+
+                <tr>
+
+                    <th>
+                        {{ labels[loop.index0] }}
+                    </th>
+
+                    {% for value in row %}
+
+                    <td>
+                        {{ value }}
+                    </td>
+
+                    {% endfor %}
+
+                </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <div class="visualization">
+
+            <img
+                src="{{ url_for(
+                    'static',
+                    filename='generated/' + confusion_image
+                ) }}"
+                alt="Confusion Matrix"
+            >
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- DATASET PREVIEW -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            6. Dataset Preview
+        </h2>
+
+        <div class="table-wrapper">
+
+            {{ preview|safe }}
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- COMPLETE WEKA STYLE OUTPUT -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            7. Complete Weka-Style Output
+        </h2>
+
+        <pre class="weka-output">{{ complete_output }}</pre>
+
+    </section>
+
+
+    {% endif %}
+
+</div>
+
+
+<script>
+
+function showAlgorithmOptions() {
+
+    const algorithm =
+        document.getElementById("algorithm").value;
+
+    const treeOption =
+        document.getElementById("treeOption");
+
+    if (algorithm === "Random Forest") {
+
+        treeOption.style.display = "block";
+
+    } else {
+
+        treeOption.style.display = "none";
+
+    }
+
+}
+
+</script>
+
+
+</body>
+
+</html>
